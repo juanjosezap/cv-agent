@@ -1,0 +1,67 @@
+{
+  "profile": {
+    "name": "Alex Rivera",
+    "title": "Senior Software Engineer",
+    "location": "Springfield",
+    "email": "alex.rivera@example.com",
+    "linkedin": "https://www.linkedin.com/in/alex-rivera-example",
+    "about": "Fictional persona used as sample data. Backend and data engineer with a focus on reliable pipelines and clear APIs."
+  },
+  "experiences": [
+    {
+      "id": "acme-data",
+      "company": "Acme Corp",
+      "role": "Senior Data Engineer",
+      "dates": "2022 - Present",
+      "responsibilities": [
+        "Built streaming pipelines that process millions of events per day.",
+        "Led a team of four engineers migrating batch jobs to a unified platform."
+      ]
+    },
+    {
+      "id": "globex-backend",
+      "company": "Globex",
+      "role": "Backend Engineer",
+      "dates": "2019 - 2022",
+      "responsibilities": [
+        "Designed REST APIs in Python and Go for the billing domain.",
+        "Reduced p95 latency of the invoicing service by 40 percent."
+      ]
+    },
+    {
+      "id": "initech-intern",
+      "company": "Initech",
+      "role": "Software Engineering Intern",
+      "dates": "Summer 2018",
+      "responsibilities": [
+        "Automated internal reporting scripts.",
+        "Wrote unit tests for a legacy inventory module."
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "title": "Event Platform",
+      "description": "Unified ingestion layer for product analytics events."
+    }
+  ],
+  "skills": {
+    "Languages": ["Python", "Go", "SQL"],
+    "Data": ["Kafka", "Postgres", "dbt"]
+  },
+  "education": [
+    {
+      "title": "BSc Computer Science",
+      "institution": "Springfield University",
+      "dates": "2014 - 2018"
+    }
+  ],
+  "personalProjects": [
+    {
+      "title": "Garden Tracker",
+      "description": "Small app to log plant watering schedules.",
+      "link": null,
+      "stack": ["Python", "SQLite"]
+    }
+  ]
+}
