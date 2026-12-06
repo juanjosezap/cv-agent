@@ -2,11 +2,13 @@ import json
 from pathlib import Path
 from types import SimpleNamespace
 
+import pytest
+
 from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
 from langchain_core.messages import AIMessage, AIMessageChunk
 from langchain_core.outputs import ChatGenerationChunk
 
-from cv_agent.agent import AgentEvent, run_agent, summarize
+from cv_agent.agent import AgentEvent, run_agent, summarize, to_lc_messages
 from cv_agent.cv import Cv
 from cv_agent.deps import Deps
 from cv_agent.models import FitReport, Story
@@ -75,3 +77,14 @@ def test_summarize_returns_model_text():
     model = ToolFake(messages=iter([AIMessage(content="Sam from Acme is hiring a backend dev. High interest.")]))
     out = summarize(model, [{"role": "user", "content": "hi"}, {"role": "assistant", "content": "hello"}], [])
     assert out == "Sam from Acme is hiring a backend dev. High interest."
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [{"role": "system", "content": "x"}, {"role": "usr", "content": "x"}, {"content": "x"}, {"role": "user"}],
+)
+def test_invalid_messages_rejected(bad):
+    with pytest.raises(ValueError):
+        to_lc_messages([bad])
+    with pytest.raises(ValueError):
+        summarize(ToolFake(messages=iter([AIMessage(content="x")])), [bad], [])

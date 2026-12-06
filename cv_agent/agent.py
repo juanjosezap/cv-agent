@@ -17,11 +17,22 @@ class AgentEvent:
     data: str
 
 
+def _validate(m: dict) -> tuple[str, str]:
+    role = m.get("role") if isinstance(m, dict) else None
+    content = m.get("content") if isinstance(m, dict) else None
+    if role not in ("user", "assistant"):
+        raise ValueError(f"invalid message role: {role!r}")
+    if not isinstance(content, str):
+        raise ValueError("message content must be a string")
+    return role, content
+
+
 def to_lc_messages(messages: list[dict]) -> list[BaseMessage]:
-    return [
-        HumanMessage(content=m["content"]) if m["role"] == "user" else AIMessage(content=m["content"])
-        for m in messages
-    ]
+    out: list[BaseMessage] = []
+    for m in messages:
+        role, content = _validate(m)
+        out.append(HumanMessage(content=content) if role == "user" else AIMessage(content=content))
+    return out
 
 
 def _text(content) -> str:
@@ -62,7 +73,7 @@ async def run_agent(deps: Deps, session_id: str, messages: list[dict], callbacks
 
 
 def summarize(model: BaseChatModel, messages: list[dict], callbacks: list) -> str:
-    transcript = "\n".join(f"{m['role']}: {m['content']}" for m in messages)
+    transcript = "\n".join(f"{r}: {c}" for r, c in map(_validate, messages))
     result = model.invoke(
         [
             SystemMessage(
