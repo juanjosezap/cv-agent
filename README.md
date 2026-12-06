@@ -52,7 +52,9 @@ Notifications fire deterministically inside the tools, not because the model rem
 
 ## Cost and abuse protection
 
-Per-IP-hash rate limit (`RATE_LIMIT_PER_HOUR`), a global daily token cap (`DAILY_TOKEN_CAP`) after which the widget shows that the assistant is resting, a max message length, a history cap, and a CORS allowlist.
+Per-IP-hash rate limit (`RATE_LIMIT_PER_HOUR`), a global daily token cap (`DAILY_TOKEN_CAP`) after which the widget shows that the assistant is resting (`RESTING_MESSAGE`), a max length per visitor message (`MAX_MESSAGE_CHARS`), a max total length for the whole history sent with one request (`MAX_TOTAL_CHARS`, default 60000), a history cap (`MAX_HISTORY_MESSAGES`), and a CORS allowlist.
+
+Each request pre-charges an estimate (input characters / 4) against the daily cap before the model runs, then records the real usage once it finishes, so a burst of concurrent requests cannot all slip under the cap. The cap is still best effort: **set a hard monthly budget on the OpenAI project — it is the real backstop.**
 
 ## Privacy and where the real content lives
 

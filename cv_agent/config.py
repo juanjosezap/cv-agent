@@ -3,6 +3,8 @@ from typing import Annotated
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
+DEFAULT_RESTING_MESSAGE = "The assistant is resting for today. You can reach Juan José at juanjosezap@gmail.com."
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
@@ -22,6 +24,8 @@ class Settings(BaseSettings):
     daily_token_cap: int = 2_000_000
     max_message_chars: int = 12_000
     max_history_messages: int = 40
+    max_total_chars: int = 60_000
+    resting_message: str = DEFAULT_RESTING_MESSAGE
 
     @field_validator("allowed_origins", mode="before")
     @classmethod

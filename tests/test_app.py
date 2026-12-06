@@ -207,3 +207,132 @@ def test_real_app_factory_boots(env):
     # Real create_app() wiring with in-memory store and fake runner via dependency_overrides.
     assert env.client.get("/health").json() == {"ok": True}
     assert env.post().status_code == 200
+
+
+# --- cost guards (I1) ---
+
+def today():
+    return datetime.now(timezone.utc).date()
+
+
+def test_assistant_messages_may_exceed_per_message_cap(env):
+    msgs = [
+        {"role": "user", "content": "Tell me everything"},
+        {"role": "assistant", "content": "x" * 20_000},
+        {"role": "user", "content": "Thanks"},
+    ]
+    assert env.post(messages=msgs).status_code == 200
+
+
+def test_total_history_over_cap_is_too_long(env):
+    msgs = []
+    for _ in range(3):
+        msgs += [{"role": "user", "content": "u" * 10_000}, {"role": "assistant", "content": "a" * 11_000}]
+    msgs.append({"role": "user", "content": "and?"})
+    assert sum(len(m["content"]) for m in msgs) > 60_000
+    r = env.post(messages=msgs)
+    assert r.status_code == 413
+    assert r.json()["code"] == "too_long"
+    assert env.calls == 0
+
+
+def test_total_cap_is_configurable():
+    env = Env(settings=make_settings(max_total_chars=100))
+    msgs = [{"role": "assistant", "content": "a" * 60}, {"role": "user", "content": "u" * 50}]
+    assert env.post(messages=msgs).status_code == 413
+
+
+def test_precharge_recorded_when_runner_raises_before_llm_end():
+    async def failing(deps, session_id, messages, callbacks):
+        raise RuntimeError("boom")
+        yield  # pragma: no cover
+
+    env = Env(runner=failing)
+    r = env.post("x" * 4_000)
+    assert events(r)[-1][0] == "error"
+    assert env.store.tokens_used(today()) == 1_000
+
+
+def test_precharge_not_double_counted_on_success():
+    async def counting(deps, session_id, messages, callbacks):
+        callbacks[0].total = 1_500
+        yield AgentEvent("token", "Hi")
+
+    env = Env(runner=counting)
+    assert events(env.post("x" * 4_000))[-1] == ("done", {})
+    assert env.store.tokens_used(today()) == 1_500
+
+
+def test_precharge_kept_when_actual_usage_is_lower():
+    async def cheap(deps, session_id, messages, callbacks):
+        callbacks[0].total = 10
+        yield AgentEvent("token", "Hi")
+
+    env = Env(runner=cheap)
+    env.post("x" * 4_000)
+    assert env.store.tokens_used(today()) == 1_000
+
+
+# --- summary after done (I2) ---
+
+def test_summarizer_failure_does_not_discard_answer():
+    env = Env()
+    env.store.upsert_visitor(Visitor(session_id=SID, name="Ana"))
+
+    def broken(model, messages, callbacks):
+        callbacks[0].total += 5
+        raise RuntimeError("summary down")
+
+    env.app.dependency_overrides[get_summarizer] = lambda: broken
+    evs = events(env.post())
+    assert evs[-1] == ("done", {})
+    assert all(name != "error" for name, _ in evs)
+    assert env.store.get_visitor(SID).summary is None
+    assert env.store.tokens_used(today()) == 5
+
+
+def test_done_is_emitted_before_summary_and_summary_written():
+    env = Env()
+    env.store.upsert_visitor(Visitor(session_id=SID, name="Ana"))
+    evs = events(env.post())
+    assert evs[-1] == ("done", {})
+    assert env.store.get_visitor(SID).summary == "A summary."
+
+
+# --- resting copy setting (M-resting) ---
+
+def test_resting_message_default_and_override():
+    assert make_settings().resting_message == (
+        "The assistant is resting for today. You can reach Juan José at juanjosezap@gmail.com."
+    )
+    env = Env(settings=make_settings(resting_message="Back tomorrow."))
+    env.store.add_tokens(today(), env.settings.daily_token_cap)
+    assert env.post().json() == {"code": "resting", "message": "Back tomorrow."}
+
+
+def test_resting_message_from_env(monkeypatch):
+    monkeypatch.setenv("RESTING_MESSAGE", "Gone fishing.")
+    assert make_settings().resting_message == "Gone fishing."
+
+
+# --- Vercel entrypoint (I5) ---
+
+def test_root_entrypoint_exposes_fastapi_instance(monkeypatch):
+    import importlib
+    import sys
+
+    from fastapi import FastAPI
+
+    for k, v in dict(
+        OPENAI_API_KEY="x", CV_SOURCE=str(SEED), OWNER_EMAIL="o@example.com", NOTIFY_FROM="n@example.com",
+        BOOKING_URL="https://cal.example", IP_HASH_SALT="salt", ALLOWED_ORIGINS=ORIGIN,
+    ).items():
+        monkeypatch.setenv(k, v)
+    get_settings.cache_clear()
+    sys.modules.pop("app", None)
+    try:
+        mod = importlib.import_module("app")
+        assert isinstance(mod.app, FastAPI)
+    finally:
+        sys.modules.pop("app", None)
+        get_settings.cache_clear()
