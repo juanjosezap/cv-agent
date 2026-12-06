@@ -58,3 +58,18 @@ def test_upsert_visitor_roundtrip():
     assert store.get_visitor("s1") == v
     store.upsert_visitor(v.model_copy(update={"summary": "hi"}))
     assert store.get_visitor("s1").summary == "hi"
+
+
+def test_list_tags_are_distinct_and_fact_tags_shareable_only():
+    store = make_store(
+        stories=[
+            Story(id="a", title="A", body="", tags=["kubernetes", "DevOps"]),
+            Story(id="b", title="B", body="", tags=["devops", "incident"]),
+        ],
+        facts=[
+            ProfileFact(id="1", topic="kid", tags=["family"], body="Pip", shareable=False),
+            ProfileFact(id="2", topic="hobby", tags=["music", "Music", "travel"], body="Guitar", shareable=True),
+        ],
+    )
+    assert store.list_story_tags() == ["devops", "incident", "kubernetes"]
+    assert store.list_fact_tags() == ["music", "travel"]

@@ -75,6 +75,8 @@ def build_tools(
                 if any(_matches_keyword(topic, k) for k in b.keywords):
                     return b.redirect
         facts = store.get_shareable_facts(topic)
+        if topic and not facts:
+            facts = store.get_shareable_facts(None)
         if not facts:
             return "Nothing shared on that topic."
         return "\n\n".join(f"{f.topic}: {f.body}" for f in facts)
@@ -125,5 +127,14 @@ def build_tools(
             v = v.model_copy(update={"notified_booking": True})
         store.upsert_visitor(v)
         return booking_link(settings.booking_url, v.name, v.company)
+
+    story_tags = store.list_story_tags()
+    if story_tags:
+        find_stories.description += f" Known topic tags: {', '.join(story_tags)}."
+    fact_tags = store.list_fact_tags()
+    if fact_tags:
+        get_personal_info.description += (
+            f" Known topics: {', '.join(fact_tags)}. An unmatched topic returns everything shareable."
+        )
 
     return [get_role_details, find_stories, get_personal_info, assess_fit, save_visitor, offer_booking]

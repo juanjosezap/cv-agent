@@ -2,6 +2,7 @@ from datetime import date, datetime, timezone
 
 from supabase import Client, create_client
 
+from cv_agent.store import distinct_tags
 from cv_agent.models import Boundary, ProfileFact, RoleDetail, Story, Visitor
 
 
@@ -40,6 +41,14 @@ class SupabaseStore:
     def list_boundaries(self) -> list[Boundary]:
         res = self._db.table("boundaries").select("topic,keywords,redirect").execute()
         return [Boundary(**r) for r in res.data]
+
+    def list_story_tags(self) -> list[str]:
+        res = self._db.table("stories").select("tags").execute()
+        return distinct_tags(r["tags"] or [] for r in res.data)
+
+    def list_fact_tags(self) -> list[str]:
+        res = self._db.table("profile_facts").select("tags").eq("shareable", True).execute()
+        return distinct_tags(r["tags"] or [] for r in res.data)
 
     def get_visitor(self, session_id: str) -> Visitor | None:
         res = self._db.table("visitors").select("*").eq("session_id", session_id).execute()

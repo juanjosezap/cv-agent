@@ -1,6 +1,8 @@
 from datetime import date, datetime
 from typing import Protocol
 
+from collections.abc import Iterable
+
 from cv_agent.models import Boundary, ProfileFact, RoleDetail, Story, Visitor
 
 
@@ -13,6 +15,14 @@ class Store(Protocol):
 
     def list_boundaries(self) -> list[Boundary]: ...
 
+    def list_story_tags(self) -> list[str]:
+        """Distinct story tags, lowercased and sorted."""
+        ...
+
+    def list_fact_tags(self) -> list[str]:
+        """Distinct tags of shareable facts only, lowercased and sorted."""
+        ...
+
     def get_visitor(self, session_id: str) -> Visitor | None: ...
 
     def upsert_visitor(self, v: Visitor) -> None: ...
@@ -22,3 +32,7 @@ class Store(Protocol):
     def tokens_used(self, day: date) -> int: ...
 
     def add_tokens(self, day: date, n: int) -> None: ...
+
+
+def distinct_tags(tag_lists: Iterable[Iterable[str]]) -> list[str]:
+    return sorted({t.strip().lower() for tags in tag_lists for t in tags if t and t.strip()})

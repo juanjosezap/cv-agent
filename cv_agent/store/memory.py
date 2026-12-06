@@ -1,5 +1,6 @@
 from datetime import date, datetime
 
+from cv_agent.store import distinct_tags
 from cv_agent.models import Boundary, ProfileFact, RoleDetail, Story, Visitor
 
 
@@ -41,6 +42,12 @@ class InMemoryStore:
 
     def list_boundaries(self) -> list[Boundary]:
         return list(self._boundaries)
+
+    def list_story_tags(self) -> list[str]:
+        return distinct_tags(s.tags for s in self._stories)
+
+    def list_fact_tags(self) -> list[str]:
+        return distinct_tags(f.tags for f in self._facts if f.shareable)
 
     def get_visitor(self, session_id: str) -> Visitor | None:
         return self._visitors.get(session_id)

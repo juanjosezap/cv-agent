@@ -56,8 +56,53 @@ def test_boundary_uses_word_boundaries(env):
     assert out != REDIRECT
 
 
-def test_no_shared_facts(env):
-    assert env.tools["get_personal_info"].invoke({"topic": "nothing"}) == "Nothing shared on that topic."
+def test_unknown_topic_falls_back_to_all_shareable_facts(env):
+    out = env.tools["get_personal_info"].invoke({"topic": "weekends"})
+    assert "Climbing" in out
+    assert "Pip" not in out
+
+
+def test_boundary_checked_before_fallback(env):
+    assert env.tools["get_personal_info"].invoke({"topic": "pay"}) == REDIRECT
+
+
+def test_no_shared_facts_at_all():
+    store = InMemoryStore(facts=[ProfileFact(id="x", topic="t", tags=["t"], body="Pip", shareable=False)])
+    tools = {t.name: t for t in _tools(store)}
+    assert tools["get_personal_info"].invoke({"topic": "anything"}) == "Nothing shared on that topic."
+
+
+def _tools(store):
+    cv = Cv.model_validate(
+        {
+            "profile": {"name": "A", "title": "T", "location": "L", "email": "e", "linkedin": "l", "about": "a"},
+            "experiences": [{"id": "r1", "company": "C", "role": "R", "dates": "d", "responsibilities": ["x"]}],
+        }
+    )
+    return build_tools(
+        cv=cv, store=store, notifier=RecordingNotifier(), fit=StubFit(),
+        settings=SimpleNamespace(booking_url="https://cal.example"), session_id=SESSION,
+    )
+
+
+def test_descriptions_list_tag_vocabulary():
+    store = InMemoryStore(
+        stories=[
+            Story(id="a", title="A", body="", tags=["incident", "kubernetes"]),
+            Story(id="b", title="B", body="", tags=["Incident", "mentoring"]),
+        ],
+        facts=[
+            ProfileFact(id="f1", topic="h", tags=["hobbies", "music"], body="Guitar", shareable=True),
+            ProfileFact(id="f2", topic="k", tags=["family", "secretkid"], body="Pip", shareable=False),
+        ],
+    )
+    tools = {t.name: t for t in _tools(store)}
+    stories_desc = tools["find_stories"].description
+    for tag in ("incident", "kubernetes", "mentoring"):
+        assert tag in stories_desc
+    facts_desc = tools["get_personal_info"].description
+    assert "hobbies" in facts_desc and "music" in facts_desc
+    assert "family" not in facts_desc and "secretkid" not in facts_desc
 
 
 def test_unknown_role_lists_valid_ids(env):

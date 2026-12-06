@@ -54,3 +54,9 @@ def test_upsert_visitor_roundtrip(store):
     assert store.get_visitor(sid) == v
     store.upsert_visitor(v.model_copy(update={"summary": "hi"}))
     assert store.get_visitor(sid).summary == "hi"
+
+
+def test_list_tags(store):
+    assert "kubernetes" in store.list_story_tags()
+    tags = store.list_fact_tags()
+    assert "family" not in tags and tags == sorted(set(tags))
