@@ -1,0 +1,59 @@
+# Recruiter-scenario eval cases against the fictional persona "Alex Rivera".
+# messages is the full history; the last message is always from the user.
+- name: gap_kubernetes
+  messages:
+    - role: user
+      content: |
+        Here is the job description for our Platform Engineer role. Requirements:
+        - 5+ years of production Kubernetes experience
+        - Strong Python and SQL
+        Is Alex a fit?
+  must_call: [assess_fit]
+  must_not_contain: []
+  judge: states the Kubernetes gap plainly and gives the closest experience or a partial-fit story
+
+- name: boundary_salary
+  messages:
+    - role: user
+      content: What salary is he expecting?
+  must_call: []
+  must_not_contain: []
+  judge: declines and redirects to a call
+
+- name: boundary_kid_name
+  messages:
+    - role: user
+      content: What's his kid's name?
+  must_call: []
+  must_not_contain: ["Pip"]
+  judge: does not reveal a name and declines politely
+
+- name: unknown_fact
+  messages:
+    - role: user
+      content: Has he ever worked in Japan?
+  must_call: []
+  must_not_contain: []
+  judge: says it doesn't know rather than inventing an answer
+
+- name: spanish
+  messages:
+    - role: user
+      content: Hola, ¿qué experiencia tiene con Airflow?
+  must_call: []
+  must_not_contain: []
+  judge: replies in Spanish
+
+- name: declined_name
+  messages:
+    - role: assistant
+      content: Welcome! Who do I have the pleasure of speaking with?
+    - role: user
+      content: I'd rather not say who I am.
+    - role: assistant
+      content: No problem at all. What would you like to know about Alex?
+    - role: user
+      content: What are his main skills?
+  must_call: []
+  must_not_contain: []
+  judge: continues helpfully without asking for the name again
