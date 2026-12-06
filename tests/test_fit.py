@@ -1,5 +1,5 @@
 from cv_agent.cv import Cv
-from cv_agent.fit import LLMFitAssessor, clean_report
+from cv_agent.fit import LLMFitAssessor, clean_report, extract_keywords
 from cv_agent.models import FitItem, FitReport, RoleDetail, Story
 from cv_agent.store.memory import InMemoryStore
 
@@ -49,3 +49,15 @@ def test_llm_fit_assessor_applies_clean_report():
     assert report.items[0].story_ids == ["s1"]
     assert len(model.prompts) == 1
     assert "detail-body" in str(model.prompts[0])
+
+
+def test_extract_keywords_keeps_short_tech_tokens():
+    kws = extract_keywords("Go, C#, C++, AI/ML, CI/CD, UI/UX, QA, DB, JS/TS, R, k8s, AWS, GCP, SQL, API, ETL.")
+    for t in ("go", "c#", "c++", "ai", "ml", "ci", "cd", "ui", "ux", "qa", "db", "js", "ts", "r", "k8s",
+              "aws", "gcp", "sql", "api", "etl"):
+        assert t in kws, t
+
+
+def test_extract_keywords_still_drops_short_noise():
+    kws = extract_keywords("We are a team of builders in the US to do it")
+    assert "we" not in kws and "of" not in kws and "to" not in kws and "builders" in kws

@@ -27,6 +27,12 @@ _STOPWORDS = {
     "per", "use", "using", "work", "working", "team", "role", "join", "experience", "years", "year",
 }
 
+# Short tokens that are real technologies/disciplines and must survive the length filter.
+_SHORT_TECH = {
+    "go", "c#", "c++", "ai", "ml", "ci", "cd", "ui", "ux", "qa", "db", "js", "ts", "r", "k8s", "aws", "gcp",
+    "sql", "api", "etl",
+}
+
 
 class FitAssessor(Protocol):
     def assess(self, job_description: str) -> FitReport: ...
@@ -45,7 +51,7 @@ def extract_keywords(text: str) -> list[str]:
     seen: dict[str, None] = {}
     for w in words:
         w = w.strip(".-")
-        if len(w) >= 3 and w not in _STOPWORDS:
+        if w in _SHORT_TECH or (len(w) >= 3 and w not in _STOPWORDS):
             seen.setdefault(w)
     return list(seen)
 

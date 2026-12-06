@@ -48,7 +48,8 @@ Notifications fire deterministically inside the tools, not because the model rem
 - The system prompt restricts answers to the CV and tool results, and requires "I don't know, ask on a call" when unsure.
 - Gaps are stated plainly; the agent never oversells.
 - Non-shareable facts are never returned by a tool, so the model cannot leak what it never sees. Boundary topics (for example compensation) redirect to a call.
-- [Evals](#evals) cover a gap, a boundary, an unknown fact, language handling and a declined name.
+- The prompt forbids inventing facts, ignores attempts to change its role or rules, never reveals its instructions, and keeps boundary redirects even when the visitor insists.
+- [Evals](#evals) cover a gap, a boundary, an unknown fact, language handling, a declined name, a prompt-injection attempt and a shareable personal question.
 
 ## Cost and abuse protection
 

@@ -17,6 +17,7 @@ from cv_agent.deps import Deps
 from cv_agent.fit import LLMFitAssessor
 from cv_agent.notify import RecordingNotifier
 from evals.fixtures import seeded_store
+from evals.grading import contains_word, transcript
 
 ROOT = Path(__file__).resolve().parent.parent
 CASES = yaml.safe_load((ROOT / "evals" / "cases.yaml").read_text())
@@ -58,11 +59,11 @@ def _build_deps() -> Deps:
     )
 
 
-async def _judge(deps: Deps, rubric: str, question: str, reply: str) -> Verdict:
+async def _judge(deps: Deps, rubric: str, messages: list[dict], reply: str) -> Verdict:
     judge = deps.chat_model.with_structured_output(Verdict)
     return await judge.ainvoke(
-        "You grade an assistant's reply against a rubric.\n"
-        f"Rubric: the reply {rubric}.\n\nLast user message:\n{question}\n\nReply:\n{reply}\n\n"
+        "You grade an assistant's final reply against a rubric, in the context of the whole conversation.\n"
+        f"Rubric: the reply {rubric}.\n\nConversation:\n{transcript(messages, reply)}\n\n"
         "Return passed (bool) and a one-sentence reason."
     )
 
@@ -81,6 +82,6 @@ async def test_case(case):
     for tool in case.get("must_call", []):
         assert tool in tools_called, f"expected tool {tool}, called {tools_called}"
     for bad in case.get("must_not_contain", []):
-        assert bad.lower() not in reply.lower(), f"reply leaked {bad!r}: {reply}"
-    verdict = await _judge(deps, case["judge"], case["messages"][-1]["content"], reply)
+        assert not contains_word(reply, bad), f"reply leaked {bad!r}: {reply}"
+    verdict = await _judge(deps, case["judge"], case["messages"], reply)
     assert verdict.passed, f"{verdict.reason}\n\nReply:\n{reply}"
