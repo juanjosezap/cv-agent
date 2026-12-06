@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic import BaseModel
 
 
@@ -38,3 +40,15 @@ class Visitor(BaseModel):
     booking_offered: bool = False
     notified_contact: bool = False
     notified_booking: bool = False
+
+
+class FitItem(BaseModel):
+    requirement: str
+    status: Literal["match", "partial", "gap"]
+    evidence: str
+    closest_experience: str | None = None
+    story_ids: list[str] = []
+
+
+class FitReport(BaseModel):
+    items: list[FitItem]
