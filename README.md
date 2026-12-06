@@ -2,7 +2,7 @@
 
 A LangChain/LangGraph agent that answers recruiters' questions about a CV. It runs behind a small FastAPI service, streams answers to a chat widget, and is built to be honest: it answers only from its source material and says "I don't know" otherwise.
 
-It powers the chat on [Juan José Zapata's personal site](https://juanjosezapata.com). The code is public; the content it reads is not (see [Privacy](#privacy-and-where-the-real-content-lives)).
+It powers the chat on [Juan José Zapata's personal site](https://juanjosezapata.vercel.app). The code is public; the content it reads is not (see [Privacy](#privacy-and-where-the-real-content-lives)).
 
 ## What it does
 
