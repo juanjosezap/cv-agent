@@ -26,6 +26,8 @@ class Settings(BaseSettings):
     max_history_messages: int = 40
     max_total_chars: int = 60_000
     resting_message: str = DEFAULT_RESTING_MESSAGE
+    # Vercel sends "Authorization: Bearer $CRON_SECRET" to cron paths. Unset disables /keepalive.
+    cron_secret: str | None = None
 
     @field_validator("allowed_origins", mode="before")
     @classmethod

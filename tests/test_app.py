@@ -336,3 +336,45 @@ def test_root_entrypoint_exposes_fastapi_instance(monkeypatch):
     finally:
         sys.modules.pop("app", None)
         get_settings.cache_clear()
+
+
+class CountingStore(InMemoryStore):
+    def __init__(self):
+        super().__init__()
+        self.reads = 0
+
+    def tokens_used(self, day):
+        self.reads += 1
+        return super().tokens_used(day)
+
+
+def keepalive_env(**kw):
+    e = Env(settings=make_settings(**kw))
+    e.store = CountingStore()
+    return e
+
+
+def test_keepalive_disabled_without_cron_secret():
+    e = keepalive_env()
+    assert e.client.get("/keepalive", headers={"Authorization": "Bearer "}).status_code == 404
+    assert e.store.reads == 0
+
+
+def test_keepalive_rejects_wrong_or_missing_secret():
+    e = keepalive_env(cron_secret="s3cret")
+    assert e.client.get("/keepalive").status_code == 401
+    assert e.client.get("/keepalive", headers={"Authorization": "Bearer nope"}).status_code == 401
+    assert e.store.reads == 0
+
+
+def test_keepalive_touches_database_with_right_secret():
+    e = keepalive_env(cron_secret="s3cret")
+    r = e.client.get("/keepalive", headers={"Authorization": "Bearer s3cret"})
+    assert r.status_code == 200
+    assert r.json() == {"ok": True}
+    assert e.store.reads == 1
+
+
+def test_vercel_cron_targets_keepalive_daily():
+    cfg = json.loads((Path(__file__).parent.parent / "vercel.json").read_text())
+    assert cfg["crons"] == [{"path": "/keepalive", "schedule": "0 12 * * *"}]

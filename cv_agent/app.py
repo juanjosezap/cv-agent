@@ -1,4 +1,5 @@
 import asyncio
+import hmac
 import json
 import logging
 import uuid
@@ -92,6 +93,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/health")
     def health():
+        return {"ok": True}
+
+    @app.get("/keepalive")
+    def keepalive(request: Request, settings: Settings = Depends(get_settings), store=Depends(get_store)):
+        """Daily Vercel cron: one cheap read so a free Supabase project isn't paused for inactivity."""
+        if not settings.cron_secret:
+            return error(404, "not_found", "Not found.")
+        given = request.headers.get("authorization", "")
+        if not hmac.compare_digest(given.encode(), f"Bearer {settings.cron_secret}".encode()):
+            return error(401, "unauthorized", "Unauthorized.")
+        store.tokens_used(datetime.now(timezone.utc).date())
         return {"ok": True}
 
     @app.post("/chat")

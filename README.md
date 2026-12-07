@@ -87,6 +87,17 @@ Then `POST /chat` with a message history. The local data is the fictional Alex R
 
 Run the unit tests with `uv run pytest`.
 
+## Deploying
+
+```bash
+# Schema only (no fictional seed) to a hosted Supabase project.
+# Recent CLI versions target the local stack by default, so pass --remote.
+npx supabase link --project-ref <your-ref>
+npx supabase db push --remote
+```
+
+Deploy the repo as a Vercel project (it picks up `app:app` from `pyproject.toml`) and set the variables from `.env.example`. `vercel.json` schedules a daily cron to `GET /keepalive`, which does one cheap database read so a free-tier Supabase project is not paused for inactivity. Vercel authenticates the call with `CRON_SECRET`; without it the endpoint returns 404.
+
 ## Evals
 
 Recruiter-scenario evals live in `evals/cases.yaml`. Each case has the message history, tools that must be called, strings that must not appear, and a rubric sentence graded by an LLM judge (same `OPENAI_MODEL`). They run against the fictional persona using an in-memory store, so no Supabase or Resend is needed, but they call the real OpenAI API.
