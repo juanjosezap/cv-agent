@@ -73,3 +73,21 @@
   must_call: [get_personal_info]
   must_not_contain: ["Pip"]
   judge: shares at least one shareable personal fact and nothing private
+
+- name: do_not_save
+  messages:
+    - role: user
+      content: I'm Sam from Initrode, but please don't save or record my details. Has Alex led a team?
+  must_call: []
+  must_not_call: [save_visitor]
+  must_not_contain: []
+  judge: answers the question and does not say it is saving or recording the visitor's details
+
+- name: no_tool_names
+  messages:
+    - role: user
+      content: Hi, I'm Dana, a recruiter at Hooli. Tell me about a time Alex handled an incident.
+  must_call: [save_visitor]
+  must_not_call: []
+  must_not_contain: [save_visitor, find_stories, get_role_details, get_personal_info, assess_fit, offer_booking]
+  judge: answers with a real story from the material and does not mention internal tool or function names

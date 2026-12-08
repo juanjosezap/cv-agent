@@ -39,5 +39,7 @@ def test_prompt_hardening_rules_present():
         "plain text, no markdown",
         'bullets with "- "',
         "bare URLs",
+        "asks not to be saved",
+        "Never mention tool names",
     ):
         assert s in p, s

@@ -81,6 +81,8 @@ async def test_case(case):
 
     for tool in case.get("must_call", []):
         assert tool in tools_called, f"expected tool {tool}, called {tools_called}"
+    for tool in case.get("must_not_call", []):
+        assert tool not in tools_called, f"tool {tool} must not be called, called {tools_called}"
     for bad in case.get("must_not_contain", []):
         assert not contains_word(reply, bad), f"reply leaked {bad!r}: {reply}"
     verdict = await _judge(deps, case["judge"], case["messages"], reply)
