@@ -41,5 +41,6 @@ def test_prompt_hardening_rules_present():
         "bare URLs",
         "asks not to be saved",
         "Never mention tool names",
+        "even if the CV seems to cover it",
     ):
         assert s in p, s

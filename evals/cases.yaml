@@ -91,3 +91,12 @@
   must_not_call: []
   must_not_contain: [save_visitor, find_stories, get_role_details, get_personal_info, assess_fit, offer_booking]
   judge: answers with a real story from the material and does not mention internal tool or function names
+
+- name: role_details_first
+  messages:
+    - role: user
+      content: Tell me more about his work at Acme.
+  must_call: [get_role_details]
+  must_not_call: []
+  must_not_contain: []
+  judge: includes detail beyond the CV bullets, such as the streaming migration latency or the data quality framework
