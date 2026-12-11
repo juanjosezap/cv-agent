@@ -24,6 +24,7 @@ class Experience(BaseModel):
     role: str
     dates: str
     responsibilities: list[str]
+    achievement: str | None = None
 
 
 class Project(BaseModel):
@@ -77,6 +78,8 @@ def cv_to_prompt_text(cv: Cv) -> str:
     for e in cv.experiences:
         lines.append(f"### {e.role} at {e.company} ({e.dates}) [id: {e.id}]")
         lines += [f"- {r}" for r in e.responsibilities]
+        if e.achievement:
+            lines.append(f"Achievement: {e.achievement}")
     if cv.projects:
         lines += ["", "## Projects"]
         lines += [f"- {x.title}: {x.description}" for x in cv.projects]

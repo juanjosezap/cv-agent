@@ -5,7 +5,7 @@ import httpx
 import pytest
 import respx
 
-from cv_agent.cv import CvUnavailable, load_cv, cv_to_prompt_text
+from cv_agent.cv import Cv, CvUnavailable, load_cv, cv_to_prompt_text
 
 SAMPLE = "seed/sample_cv.json"
 IDS = ["acme-data", "globex-backend", "initech-intern"]
@@ -37,6 +37,17 @@ def test_load_cv_missing_file_raises():
 def test_prompt_text_includes_role_ids():
     cv = load_cv(SAMPLE)
     assert "acme-data" in cv_to_prompt_text(cv)
+
+
+def test_prompt_text_includes_achievement():
+    data = json.loads(Path(SAMPLE).read_text())
+    data["experiences"][0]["achievement"] = "Promoted to lead within a year"
+    text = cv_to_prompt_text(Cv.model_validate(data))
+    assert "Achievement: Promoted to lead within a year" in text
+
+
+def test_achievement_is_optional():
+    assert all(e.achievement is None for e in load_cv(SAMPLE).experiences)
 
 
 def test_settings_parses_comma_separated_origins(monkeypatch):
